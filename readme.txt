@@ -1,0 +1,31 @@
+=== MailSkin ===
+Contributors: liseezn
+Tags: email, email-template, woocommerce, branding
+Requires at least: 6.2
+Tested up to: 6.8
+Requires PHP: 8.1
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Brand WordPress transactional emails without replacing your mail transport.
+
+== Description ==
+MailSkin applies a consistent HTML wrapper to selected WordPress emails. It does not configure SMTP or send mail through a separate transport. Test messages use wp_mail() and therefore follow the site's existing mail pipeline.
+
+== Installation ==
+1. Upload the mailskfr plugin folder to /wp-content/plugins/.
+2. Activate MailSkin.
+3. Visit Settings > MailSkin.
+4. Configure the logo, brand color and enabled email types.
+
+== Important limitations ==
+- Email type detection is heuristic unless a dedicated adapter is available.
+- This initial P0 build does not promise full multipart/alternative generation.
+- Existing complex email HTML may not render identically in every email client.
+- wp_mail() success does not prove recipient delivery.
+- Always test with a staging site before enabling fallback for all unknown mail.
+
+== Changelog ==
+= 0.1.0 =
+* Initial P0 development baseline.
