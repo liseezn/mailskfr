@@ -29,3 +29,6 @@ MailSkin applies a consistent HTML wrapper to selected WordPress emails. It does
 == Changelog ==
 = 0.1.0 =
 * Initial P0 development baseline.
+
+
+Development note: P0 is in progress on `feat/p0-core`; see `docs/P0-STATUS.md` for verified scope and outstanding work.
