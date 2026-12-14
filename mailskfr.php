@@ -17,8 +17,10 @@ define('MAILSKIN_FILE', __FILE__);
 define('MAILSKIN_DIR', plugin_dir_path(__FILE__));
 define('MAILSKIN_URL', plugin_dir_url(__FILE__));
 
+require_once MAILSKIN_DIR . 'includes/class-detector.php';
+require_once MAILSKIN_DIR . 'includes/class-renderer.php';
 require_once MAILSKIN_DIR . 'includes/class-mailskin.php';
 
 add_action('plugins_loaded', static function (): void {
-    MailSkin\\Plugin::instance()->init();
+    \MailSkin\Plugin::instance()->init();
 }, 20);
