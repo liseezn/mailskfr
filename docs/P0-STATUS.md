@@ -15,7 +15,7 @@
 - Test email routed through `wp_mail()`, with UI feedback that does not claim inbox delivery.
 - Classification, bypass and rendering extension filters.
 - Uninstall cleanup.
-- GitHub Actions PHP 8.1/8.2/8.3 syntax checks, template-engine smoke tests and installable ZIP artifact generation.
+- GitHub Actions PHP 8.1/8.2/8.3 syntax checks, template-engine and renderer smoke tests, plus installable ZIP artifact generation.
 
 ## Still required before calling P0 complete
 - Visual drag-and-drop/block editor and browser preview; current override editor is a source textarea.
