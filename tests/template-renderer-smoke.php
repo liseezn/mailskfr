@@ -62,8 +62,8 @@ $specific = $renderer->render('<p>Reset request body</p>', 'core.password_reset'
     ],
 ], false, 'Reset your password');
 if (strpos($specific, 'Reset-specific') === false || strpos($specific, 'global') !== false) {
-    fwrite(STDERR, "Renderer did not prioritize the email-type template override.\\n");
+    fwrite(STDERR, "Renderer did not prioritize the email-type template override.\n");
     exit(1);
 }
 
-echo "Renderer smoke tests passed.\\n";
+echo "Renderer smoke tests passed.\n";
