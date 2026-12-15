@@ -4,57 +4,129 @@ namespace MailSkin;
 if (!defined('ABSPATH')) { exit; }
 
 final class Renderer {
-    public function render(string $message, string $type, array $settings, bool $fallback = false): string {
+    private TemplateEngine $template_engine;
+
+    public function __construct() {
+        $this->template_engine = new TemplateEngine();
+    }
+
+    public function render(string $message, string $type, array $settings, bool $fallback = false, string $subject = ''): string {
         $message = trim($message);
         if ($message === '') { return $message; }
 
-        // A complete document is owned by its sender. Do not nest another
-        // html/body document or destroy document-level styles and metadata.
-        if (preg_match('/<!doctype\\s+html|<html[\\s>]/i', $message)) {
-            return apply_filters('mailskin_full_document', $message, $type, $settings);
+        $is_full_document = (bool) preg_match('/<!doctype\\s+html|<html[\\s>]/i', $message);
+        $custom_template = trim((string) ($settings['template_html'] ?? ''));
+
+        // If no MailSkin template was explicitly selected, leave complete
+        // sender-owned documents untouched to avoid damaging custom layouts.
+        if ($is_full_document && $custom_template === '') {
+            return (string) apply_filters('mailskin_full_document', $message, $type, $settings);
+        }
+
+        $extra_head = '';
+        $document_title = '';
+        if ($is_full_document) {
+            if (preg_match('/<title[^>]*>(.*?)<\\/title>/is', $message, $title_match)) {
+                $document_title = trim(wp_strip_all_tags($title_match[1]));
+            }
+            if (preg_match_all('/<style\\b[^>]*>.*?<\\/style>/is', $message, $style_matches)) {
+                $extra_head = implode("\n", $style_matches[0]);
+            }
+            if (preg_match('/<body\\b[^>]*>(.*?)<\\/body>/is', $message, $body_match)) {
+                $message = $body_match[1];
+            } else {
+                return $message;
+            }
         }
 
         $body = $this->is_html($message)
             ? wp_kses_post($message)
             : nl2br(esc_html($message), false);
 
-        $logo = '';
-        if (!empty($settings['logo'])) {
-            $logo = '<img src="' . esc_url($settings['logo']) . '" width="160" alt="' .
-                esc_attr(get_bloginfo('name')) . '" style="display:block;max-width:160px;height:auto;border:0;margin:0 auto 20px;">';
-        } else {
-            $logo = '<strong style="font-size:22px;">' . esc_html(get_bloginfo('name')) . '</strong>';
+        $defaults = [
+            'bg_color' => '#f3f4f6',
+            'container_bg' => '#ffffff',
+            'border_color' => '#e5e7eb',
+            'header_bg' => '#ffffff',
+            'footer_bg' => '#f9fafb',
+            'text_color' => '#1f2937',
+            'muted_color' => '#6b7280',
+            'link_color' => '#2563eb',
+            'font_stack' => 'Arial, Helvetica, sans-serif',
+            'logo_align' => 'center',
+            'logo_width' => 160,
+            'logo_max_width' => '160px',
+        ];
+        $options = wp_parse_args(is_array($settings['template_options'] ?? null) ? $settings['template_options'] : [], $defaults);
+        foreach (['bg_color','container_bg','border_color','header_bg','footer_bg','text_color','muted_color','link_color'] as $key) {
+            $options[$key] = sanitize_hex_color($options[$key]) ?: $defaults[$key];
         }
 
-        $color = sanitize_hex_color($settings['brand_color'] ?? '#2563eb') ?: '#2563eb';
-        $footer = wp_kses_post($settings['footer'] ?? '');
-        $site = esc_html(get_bloginfo('name'));
-        $year = esc_html(wp_date('Y'));
+        $logo_url = !empty($settings['logo']) ? esc_url_raw($settings['logo']) : '';
+        $logo_width = max(40, min(600, absint($options['logo_width'])));
+        $logo_max_width = max(40, min(600, absint($options['logo_max_width']))) . 'px';
+        $logo_align = in_array($options['logo_align'], ['left','center','right'], true) ? $options['logo_align'] : 'center';
+        $font_stack = preg_replace('/[^a-zA-Z0-9 ,\'"-]/', '', (string) $options['font_stack']);
+        if ($font_stack === '') { $font_stack = $defaults['font_stack']; }
 
-        $custom_template = trim((string) ($settings['template_html'] ?? ''));
-        if ($custom_template !== '' && strpos($custom_template, '{{content}}') !== false) {
-            $tokens = [
-                '{{content}}' => $body,
-                '{{site_name}}' => $site,
-                '{{year}}' => $year,
-                '{{logo}}' => $logo,
-                '{{brand_color}}' => esc_attr($color),
-            ];
-            $custom = strtr($custom_template, $tokens);
-            return (string) apply_filters('mailskin_rendered_html', wp_kses_post($custom), $type, $settings, $fallback);
+        $site_name = get_bloginfo('name');
+        $social_links = $this->normalize_social_links($settings['social_links'] ?? []);
+        $preheader = trim((string) ($settings['preheader'] ?? ''));
+        if ($preheader === '') {
+            $preheader = wp_trim_words(wp_strip_all_tags($message), 18, '…');
         }
 
-        $html = '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' .
-            '<body style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">' .
-            '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">' .
-            '<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-collapse:collapse;">' .
-            '<tr><td align="center" style="padding:28px 24px;border-bottom:3px solid ' . esc_attr($color) . ';">' . $logo . '</td></tr>' .
-            '<tr><td style="padding:32px 28px;line-height:1.6;font-size:15px;">' . $body . '</td></tr>' .
-            '<tr><td style="padding:20px 28px;background:#f9fafb;color:#6b7280;font-size:12px;text-align:center;">' .
-            $footer . '<div style="margin-top:8px;">' . $site . ' &copy; ' . $year . '</div></td></tr>' .
-            '</table></td></tr></table></body></html>';
+        $context = [
+            'email_title' => esc_html($subject !== '' ? $subject : ($document_title !== '' ? $document_title : $site_name)),
+            'preheader' => esc_html($preheader),
+            'bg_color' => esc_attr($options['bg_color']),
+            'container_bg' => esc_attr($options['container_bg']),
+            'border_color' => esc_attr($options['border_color']),
+            'header_bg' => esc_attr($options['header_bg']),
+            'footer_bg' => esc_attr($options['footer_bg']),
+            'text_color' => esc_attr($options['text_color']),
+            'muted_color' => esc_attr($options['muted_color']),
+            'link_color' => esc_attr($options['link_color']),
+            'font_stack' => esc_attr($font_stack),
+            'logo_align' => $logo_align,
+            'logo_url' => $logo_url,
+            'logo_width' => (string) $logo_width,
+            'logo_max_width' => esc_attr($logo_max_width),
+            'site_url' => esc_url(home_url('/')),
+            'site_name' => esc_html($site_name),
+            'year' => esc_html(wp_date('Y')),
+            'content' => $body,
+            'footer_html' => wp_kses_post($settings['footer'] ?? ''),
+            'footer_social' => !empty($settings['footer_social']) && !empty($social_links),
+            'social_links' => $social_links,
+            'extra_head' => $extra_head,
+        ];
+        $context = apply_filters('mailskin_template_context', $context, $message, $type, $settings, $fallback);
 
+        $template = $custom_template;
+        if ($template === '') {
+            $template_path = MAILSKIN_DIR . 'templates/default.html';
+            $template = is_readable($template_path) ? (string) file_get_contents($template_path) : '';
+        }
+        if ($template === '' || strpos($template, '{{content}}') === false) {
+            throw new \\RuntimeException('MailSkin template is missing or does not contain {{content}}.');
+        }
+
+        $html = $this->template_engine->render($template, $context);
         return (string) apply_filters('mailskin_rendered_html', $html, $type, $settings, $fallback);
+    }
+
+    private function normalize_social_links($links): array {
+        if (!is_array($links)) { return []; }
+        $result = [];
+        foreach (array_slice($links, 0, 8) as $link) {
+            if (!is_array($link)) { continue; }
+            $url = esc_url_raw($link['url'] ?? '');
+            $label = sanitize_text_field($link['label'] ?? '');
+            if ($url === '' || $label === '') { continue; }
+            $result[] = ['url' => esc_url($url), 'label' => esc_html($label)];
+        }
+        return $result;
     }
 
     public function to_plain_text(string $html): string {
