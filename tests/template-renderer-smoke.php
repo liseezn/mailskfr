@@ -3,6 +3,7 @@ define('ABSPATH', __DIR__ . '/');
 define('MAILSKIN_DIR', dirname(__DIR__) . '/');
 
 function apply_filters($hook, $value, ...$args) { return $value; }
+function get_option($key, $default = false) { return $GLOBALS['mailskin_test_settings'] ?? $default; }
 function wp_kses_post($value) { return strip_tags((string) $value, '<p><br><strong><em><a><ul><ol><li><div><span><table><tr><td><img>'); }
 function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -23,6 +24,7 @@ function wp_trim_words($text, $num_words = 55, $more = null) {
 
 require MAILSKIN_DIR . 'includes/class-template-engine.php';
 require MAILSKIN_DIR . 'includes/class-renderer.php';
+require MAILSKIN_DIR . 'includes/class-mailskin.php';
 
 $renderer = new \MailSkin\Renderer();
 $html = $renderer->render('<p>Hello <strong>there</strong>.</p>', 'test', [
@@ -66,4 +68,48 @@ if (strpos($specific, 'Reset-specific') === false || strpos($specific, 'global')
     exit(1);
 }
 
-echo "Renderer smoke tests passed.\n";
+$GLOBALS['mailskin_test_settings'] = [
+    'enabled' => 1,
+    'types' => ['core.password_reset' => 1],
+];
+$plugin = \\MailSkin\\Plugin::instance();
+$transformed = $plugin->filter_mail([
+    'subject' => 'Reset password',
+    'message' => 'Reset request body',
+    'headers' => ['Content-Type: text/plain; charset=UTF-8'],
+]);
+if (strpos($transformed['message'], '<!DOCTYPE html>') === false) {
+    fwrite(STDERR, "Mail pipeline did not render the enabled message.\\n");
+    exit(1);
+}
+$fake_mailer = (object) ['AltBody' => ''];
+$plugin->add_alternative_body($fake_mailer);
+if (strpos($fake_mailer->AltBody, 'Reset request body') === false) {
+    fwrite(STDERR, "PHPMailer plain-text alternative was not generated.\\n");
+    exit(1);
+}
+
+$plugin->filter_mail([
+    'subject' => 'Reset password',
+    'message' => 'Should be discarded on preempt',
+    'headers' => ['Content-Type: text/plain; charset=UTF-8'],
+]);
+$plugin->clear_alt_body_if_short_circuited(true, []);
+$preempted_mailer = (object) ['AltBody' => ''];
+$plugin->add_alternative_body($preempted_mailer);
+if ($preempted_mailer->AltBody !== '') {
+    fwrite(STDERR, "Preempted wp_mail left a stale alternative body.\\n");
+    exit(1);
+}
+
+$multipart = $plugin->filter_mail([
+    'subject' => 'Reset password',
+    'message' => 'Do not alter multipart',
+    'headers' => ['Content-Type: multipart/mixed; boundary=abc'],
+]);
+if ($multipart['message'] !== 'Do not alter multipart') {
+    fwrite(STDERR, "Multipart message was unexpectedly rewritten.\\n");
+    exit(1);
+}
+
+echo "Renderer and PHPMailer lifecycle smoke tests passed.\\n";
