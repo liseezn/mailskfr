@@ -31,6 +31,19 @@ final class Renderer {
         $site = esc_html(get_bloginfo('name'));
         $year = esc_html(wp_date('Y'));
 
+        $custom_template = trim((string) ($settings['template_html'] ?? ''));
+        if ($custom_template !== '' && strpos($custom_template, '{{content}}') !== false) {
+            $tokens = [
+                '{{content}}' => $body,
+                '{{site_name}}' => $site,
+                '{{year}}' => $year,
+                '{{logo}}' => $logo,
+                '{{brand_color}}' => esc_attr($color),
+            ];
+            $custom = strtr($custom_template, $tokens);
+            return (string) apply_filters('mailskin_rendered_html', wp_kses_post($custom), $type, $settings, $fallback);
+        }
+
         $html = '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' .
             '<body style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">' .
             '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">' .
