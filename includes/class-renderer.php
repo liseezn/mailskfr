@@ -58,7 +58,7 @@ final class Renderer {
             $options[$key] = sanitize_hex_color($options[$key]) ?: $defaults[$key];
         }
 
-        $logo_url = !empty($settings['logo']) ? esc_url_raw($settings['logo']) : '';
+        $logo_url = !empty($settings['logo']) ? esc_url($settings['logo']) : '';
         $logo_width = max(40, min(600, absint($options['logo_width'])));
         $logo_max_width = max(40, min(600, absint($options['logo_max_width']))) . 'px';
         $logo_align = in_array($options['logo_align'], ['left','center','right'], true) ? $options['logo_align'] : 'center';
