@@ -20,7 +20,7 @@ MailSkin applies a responsive, configurable HTML email template to selected Word
 
 == Important limitations ==
 - Email type detection is heuristic unless a dedicated adapter is available.
-- Multipart messages are deliberately left untouched; this build does not generate a new multipart/alternative body.
+- Existing multipart, calendar and non-text messages are deliberately left untouched. For eligible messages rendered by MailSkin, PHPMailer receives a generated plain-text alternative.
 - Sender-owned complete HTML documents are left unchanged unless a custom MailSkin template override is set.
 - Custom HTML templates are administrator-authored source templates; a visual drag-and-drop editor is not included yet.
 - Existing complex email HTML may not render identically in every email client.
