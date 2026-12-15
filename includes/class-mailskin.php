@@ -70,7 +70,7 @@ final class Plugin {
             }));
             $headers[] = 'Content-Type: text/html; charset=UTF-8';
             $args['headers'] = $headers;
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             if (defined('WP_DEBUG') && WP_DEBUG) {
                 error_log('MailSkin render failed; original message retained: ' . $e->getMessage());
             }
