@@ -17,17 +17,16 @@
 - Native email-type markers from WordPress password-reset/new-user hooks and WooCommerce order-email header hook; subject matching remains only a fallback.
 - Test email is rendered directly from saved settings and sent through `wp_mail()` with a one-call skip marker to prevent double wrapping.
 - Internal adapter headers are stripped before transport, including when rendering is disabled or a message is otherwise skipped.
-- Test email routed through `wp_mail()`, with UI feedback that does not claim inbox delivery.
 - Classification, bypass and rendering extension filters.
 - Uninstall cleanup.
-- GitHub Actions PHP 8.1/8.2/8.3 syntax checks, template-engine and renderer smoke tests, plus installable ZIP artifact generation.
+- GitHub Actions PHP 8.1/8.2/8.3 syntax checks, template-engine, renderer, detector, native-adapter and per-type inheritance smoke tests, plus installable ZIP artifact generation.
 
 ## Still required before calling P0 complete
 - Visual drag-and-drop/block editor; the current editor remains source-based, although a sandboxed browser preview is now available.
 - Live WordPress/WooCommerce integration tests to verify adapter hook signatures and the actual outgoing header path; adapters are implemented but not yet proven against installed plugin versions.
 - True `multipart/alternative` HTML + text generation with PHPMailer lifecycle tests.
 - Independent templates for additional email types beyond the initial Core and WooCommerce order set.
-- Capture rules, preview/test workflows for each type, and privacy/retention controls.
+- No email-content capture or retention subsystem is implemented; message bodies are not persisted. If capture/storage is added later, explicit opt-in and retention/deletion controls must be defined first.
 - Automated WordPress + WooCommerce integration tests and actual install/activation/deactivation tests.
 - Gmail, Outlook and mobile email-client rendering verification.
 - Security and accessibility review of the admin interface and template sanitizer.
