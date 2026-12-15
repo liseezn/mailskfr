@@ -55,4 +55,15 @@ if (strpos($html, '{{') !== false) {
     fwrite(STDERR, "Renderer smoke test failed: unresolved template token.\n");
     exit(1);
 }
-echo "Renderer smoke tests passed.\n";
+$specific = $renderer->render('<p>Reset request body</p>', 'core.password_reset', [
+    'template_html' => '<html><body><div class="global">{{content}}</div></body></html>',
+    'template_overrides' => [
+        'core.password_reset' => '<html><body><section><strong>Reset-specific</strong>{{content}}</section></body></html>',
+    ],
+], false, 'Reset your password');
+if (strpos($specific, 'Reset-specific') === false || strpos($specific, 'global') !== false) {
+    fwrite(STDERR, "Renderer did not prioritize the email-type template override.\\n");
+    exit(1);
+}
+
+echo "Renderer smoke tests passed.\\n";
