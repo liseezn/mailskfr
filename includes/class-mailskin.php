@@ -7,6 +7,7 @@ final class Plugin {
     private static ?Plugin $instance = null;
     private Detector $detector;
     private Renderer $renderer;
+    private ?string $pending_alt_body = null;
 
     private function __construct() {
         $this->detector = new Detector();
@@ -19,6 +20,10 @@ final class Plugin {
 
     public function init(): void {
         add_filter('wp_mail', [$this, 'filter_mail'], 5);
+        add_filter('pre_wp_mail', [$this, 'clear_alt_body_if_short_circuited'], PHP_INT_MAX, 2);
+        add_action('phpmailer_init', [$this, 'add_alternative_body']);
+        add_action('wp_mail_succeeded', [$this, 'clear_pending_alt_body']);
+        add_action('wp_mail_failed', [$this, 'clear_pending_alt_body']);
         add_filter('retrieve_password_notification_email', [$this, 'tag_password_reset_email'], 10, 4);
         add_filter('wp_new_user_notification_email', [$this, 'tag_new_user_email'], 10, 3);
         add_filter('wp_new_user_notification_email_admin', [$this, 'tag_new_user_email'], 10, 3);
@@ -71,6 +76,28 @@ final class Plugin {
         return $headers === '' ? $marker : $headers . "\r\n" . $marker;
     }
 
+    /**
+     * Add a plain-text alternative only for messages MailSkin has transformed.
+     * PHPMailer creates multipart/alternative when HTML mode and AltBody are set.
+     */
+    public function add_alternative_body($phpmailer): void {
+        if ($this->pending_alt_body !== null && is_object($phpmailer) && property_exists($phpmailer, 'AltBody')) {
+            $phpmailer->AltBody = $this->pending_alt_body;
+        }
+        $this->pending_alt_body = null;
+    }
+
+    public function clear_pending_alt_body($mail_data = null): void {
+        $this->pending_alt_body = null;
+    }
+
+    public function clear_alt_body_if_short_circuited($preempt, $mail_atts = [] ) {
+        if ($preempt !== null) {
+            $this->pending_alt_body = null;
+        }
+        return $preempt;
+    }
+
     public function filter_mail(array $args): array {
         $settings = get_option('mailskin_settings', []);
         $headers = $this->normalize_headers($args['headers'] ?? []);
@@ -121,6 +148,7 @@ final class Plugin {
                 // their existing content-type and sender-owned markup.
                 return $args;
             }
+            $this->pending_alt_body = $this->renderer->to_plain_text($rendered);
             $args['message'] = $rendered;
             $headers = array_values(array_filter($headers, static function ($header) {
                 return stripos(trim((string) $header), 'content-type:') !== 0;
