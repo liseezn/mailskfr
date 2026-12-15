@@ -22,6 +22,8 @@ final class Plugin {
         add_action('admin_menu', [$this, 'admin_menu']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_post_mailskin_test', [$this, 'send_test']);
+        add_action('admin_post_mailskin_export', [$this, 'export_settings']);
+        add_action('admin_post_mailskin_import', [$this, 'import_settings']);
     }
 
     public function filter_mail(array $args): array {
@@ -120,6 +122,7 @@ final class Plugin {
             'logo' => isset($input['logo']) ? esc_url_raw($input['logo']) : '',
             'brand_color' => sanitize_hex_color($input['brand_color'] ?? '#2563eb') ?: '#2563eb',
             'footer' => wp_kses_post($input['footer'] ?? ''),
+            'template_html' => wp_kses_post($input['template_html'] ?? ''),
             'types' => [
                 'core.password_reset' => !empty($input['core_password_reset']) || !empty($types['core.password_reset']) ? 1 : 0,
                 'core.new_user' => !empty($input['core_new_user']) || !empty($types['core.new_user']) ? 1 : 0,
@@ -152,6 +155,7 @@ final class Plugin {
                     <tr><th scope="row"><?php esc_html_e('Logo URL', 'mailskin'); ?></th><td><input class="regular-text" type="url" name="mailskin_settings[logo]" value="<?php echo esc_attr($s['logo'] ?? ''); ?>"></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Brand color', 'mailskin'); ?></th><td><input type="color" name="mailskin_settings[brand_color]" value="<?php echo esc_attr($s['brand_color'] ?? '#2563eb'); ?>"></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Footer HTML', 'mailskin'); ?></th><td><textarea class="large-text" rows="4" name="mailskin_settings[footer]"><?php echo esc_textarea($s['footer'] ?? ''); ?></textarea></td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Custom HTML template', 'mailskin'); ?></th><td><textarea class="large-text code" rows="12" name="mailskin_settings[template_html]"><?php echo esc_textarea($s['template_html'] ?? ''); ?></textarea><p class="description"><?php esc_html_e('Optional email body template. Must contain {{content}}. Tokens: {{site_name}}, {{year}}, {{logo}}, {{brand_color}}. HTML is sanitized before use.', 'mailskin'); ?></p></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Email types', 'mailskin'); ?></th><td>
                         <label><input type="checkbox" name="mailskin_settings[core_password_reset]" value="1" <?php checked(!empty($types['core.password_reset'])); ?>> <?php esc_html_e('Password reset', 'mailskin'); ?></label><br>
                         <label><input type="checkbox" name="mailskin_settings[core_new_user]" value="1" <?php checked(!empty($types['core.new_user'])); ?>> <?php esc_html_e('New user', 'mailskin'); ?></label><br>
@@ -162,6 +166,17 @@ final class Plugin {
             </form>
             <hr><h2><?php esc_html_e('Send a test email', 'mailskin'); ?></h2>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="mailskin_export">
+                <?php wp_nonce_field('mailskin_export'); ?>
+                <?php submit_button(__('Export settings JSON', 'mailskin'), 'secondary'); ?>
+            </form>
+            <form method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="mailskin_import">
+                <?php wp_nonce_field('mailskin_import'); ?>
+                <p><input type="file" name="settings_file" accept="application/json,.json" required></p>
+                <?php submit_button(__('Import settings JSON', 'mailskin'), 'secondary'); ?>
+            </form>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="mailskin_test">
                 <?php wp_nonce_field('mailskin_test'); ?>
                 <p><input type="email" name="recipient" required value="<?php echo esc_attr(get_option('admin_email')); ?>"></p>
@@ -169,6 +184,40 @@ final class Plugin {
             </form>
         </div>
         <?php
+    }
+
+
+    public function export_settings(): void {
+        if (!current_user_can('manage_options')) { wp_die(esc_html__('Permission denied.', 'mailskin')); }
+        check_admin_referer('mailskin_export');
+        $payload = [
+            'schema_version' => 1,
+            'plugin' => 'MailSkin',
+            'settings' => get_option('mailskin_settings', []),
+        ];
+        nocache_headers();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="mailskfr-settings.json"');
+        echo wp_json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    public function import_settings(): void {
+        if (!current_user_can('manage_options')) { wp_die(esc_html__('Permission denied.', 'mailskin')); }
+        check_admin_referer('mailskin_import');
+        $file = $_FILES['settings_file'] ?? null;
+        if (!is_array($file) || !empty($file['error']) || empty($file['tmp_name']) || (int) ($file['size'] ?? 0) > 262144) {
+            wp_die(esc_html__('Upload a valid JSON file smaller than 256 KB.', 'mailskin'));
+        }
+        $raw = file_get_contents($file['tmp_name']);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($decoded) || (int) ($decoded['schema_version'] ?? 0) !== 1 || !is_array($decoded['settings'] ?? null)) {
+            wp_die(esc_html__('Invalid or unsupported MailSkin settings JSON.', 'mailskin'));
+        }
+        update_option('mailskin_settings', $this->sanitize_settings($decoded['settings']));
+        $url = add_query_arg(['page' => 'mailskin', 'mailskin_import' => 'success'], admin_url('options-general.php'));
+        wp_safe_redirect($url);
+        exit;
     }
 
     public function send_test(): void {
