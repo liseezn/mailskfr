@@ -382,7 +382,28 @@ final class Plugin {
         check_admin_referer('mailskin_test');
         $to = sanitize_email(wp_unslash($_POST['recipient'] ?? ''));
         if (!is_email($to)) { wp_die(esc_html__('Invalid recipient.', 'mailskin')); }
-        $sent = wp_mail($to, '[MailSkin] Test email', '<p>MailSkin test message.</p>', ['Content-Type: text/html; charset=UTF-8']);
+        $settings = get_option('mailskin_settings', []);
+        $settings = is_array($settings) ? $settings : [];
+        try {
+            $message = $this->renderer->render(
+                '<h1>MailSkin test message</h1><p>This is a sample email rendered with your saved MailSkin settings.</p><p><strong>Order reference:</strong> MS-TEST-1042</p><p><a href="https://example.com">Example link</a></p>',
+                'preview.test',
+                $settings,
+                false,
+                '[MailSkin] Test email'
+            );
+        } catch (\\Throwable $e) {
+            wp_die(esc_html__('MailSkin could not render the test email. Check your custom template and required {{content}} token.', 'mailskin'));
+        }
+        // The extra marker is consumed by MailSkin's wp_mail filter and ignored
+        // by WordPress itself. It prevents a second rendering pass.
+        $sent = wp_mail([
+            'to' => $to,
+            'subject' => '[MailSkin] Test email',
+            'message' => $message,
+            'headers' => ['Content-Type: text/html; charset=UTF-8'],
+            'mailskin_skip' => true,
+        ]);
         $url = add_query_arg(['page' => 'mailskin', 'mailskin_test' => $sent ? 'sent' : 'failed'], admin_url('options-general.php'));
         wp_safe_redirect($url);
         exit;
