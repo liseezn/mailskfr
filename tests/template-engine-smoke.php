@@ -2,7 +2,7 @@
 define('ABSPATH', __DIR__ . '/');
 require dirname(__DIR__) . '/includes/class-template-engine.php';
 
-$engine = new MailSkin\\TemplateEngine();
+$engine = new \MailSkin\TemplateEngine();
 $template = '{{#enabled}}ON{{/enabled}}{{^enabled}}OFF{{/enabled}}|{{#social_links}}<a href="{{url}}">{{label}}</a>{{/social_links}}';
 $result = $engine->render($template, [
     'enabled' => true,
