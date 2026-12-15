@@ -3,6 +3,7 @@ define('ABSPATH', __DIR__ . '/');
 define('MAILSKIN_DIR', dirname(__DIR__) . '/');
 function apply_filters($hook, $value, ...$args) { return $value; }
 function wp_strip_all_tags($value) { return strip_tags((string) $value); }
+function get_option($key, $default = false) { return []; }
 
 require MAILSKIN_DIR . 'includes/class-detector.php';
 require MAILSKIN_DIR . 'includes/class-template-engine.php';
@@ -48,4 +49,17 @@ if (strpos((string) $woo_non_order, 'X-MailSkin-Type') !== false) {
     exit(1);
 }
 
-echo "Detector and native adapter smoke tests passed.\n";
+$filtered = $plugin->filter_mail([
+    'subject' => 'A localized transactional email',
+    'message' => '<p>Keep this content unchanged.</p>',
+    'headers' => ['X-MailSkin-Type: core.password_reset', 'X-Test-Header: retained'],
+]);
+$filtered_headers = is_array($filtered['headers']) ? $filtered['headers'] : [];
+if (count(array_filter($filtered_headers, static function ($header) {
+    return stripos((string) $header, 'X-MailSkin-Type:') === 0;
+})) !== 0 || !in_array('X-Test-Header: retained', $filtered_headers, true)) {
+    fwrite(STDERR, "Internal routing header was not safely removed.\\n");
+    exit(1);
+}
+
+echo "Detector and native adapter smoke tests passed.\\n";
