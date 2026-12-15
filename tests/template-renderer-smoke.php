@@ -11,6 +11,7 @@ function esc_url_raw($value) { return (string) filter_var($value, FILTER_SANITIZ
 function sanitize_hex_color($value) { return preg_match('/^#[0-9a-fA-F]{6}$/', (string) $value) ? $value : null; }
 function get_bloginfo($key) { return $key === 'name' ? 'MailSkin Demo' : ''; }
 function wp_date($format) { return '2026'; }
+function absint($value) { return abs((int) $value); }
 function wp_parse_args($args, $defaults) { return array_merge($defaults, is_array($args) ? $args : []); }
 function home_url($path = '/') { return 'https://example.com' . $path; }
 function wp_strip_all_tags($value) { return strip_tags((string) $value); }
@@ -36,7 +37,7 @@ $html = $renderer->render('<p>Hello <strong>there</strong>.</p>', 'test', [
 $checks = [
     '<!DOCTYPE html>' => 'doctype',
     '<title>Order confirmation</title>' => 'subject title',
-    'max-width: 600px' => 'responsive container',
+    'max-width:600px' => 'responsive container',
     '@media screen and (max-width: 600px)' => 'mobile CSS',
     'Hello <strong>there</strong>.' => 'HTML body content',
     'https://example.com/logo.png' => 'logo URL',
