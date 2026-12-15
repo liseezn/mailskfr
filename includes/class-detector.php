@@ -14,11 +14,24 @@ final class Detector {
             return $explicit;
         }
 
+        // Native adapters attach this marker at the originating email hook,
+        // before wp_mail() is called. This avoids locale-dependent subject matching.
+        $headers = $mail['headers'] ?? [];
+        if (is_string($headers)) {
+            $headers = preg_split('/\\r?\\n/', $headers) ?: [];
+        }
+        if (is_array($headers)) {
+            foreach ($headers as $key => $value) {
+                $line = is_string($key) ? $key . ': ' . (string) $value : (string) $value;
+                if (preg_match('/^\\s*x-mailskin-type\\s*:\\s*([a-z0-9_.-]+)\\s*$/i', $line, $match)) {
+                    return strtolower($match[1]);
+                }
+            }
+        }
+
+        // Subject matching is retained only as a best-effort compatibility fallback.
         $subject = trim(wp_strip_all_tags((string) ($mail['subject'] ?? '')));
         $normalized = function_exists('mb_strtolower') ? mb_strtolower($subject) : strtolower($subject);
-
-        // Core notifications have stable, localized subject filters upstream;
-        // this conservative fallback recognizes common English defaults only.
         if (preg_match('/password.*(reset|change)|reset.*password/i', $normalized)) {
             return 'core.password_reset';
         }
