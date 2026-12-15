@@ -32,6 +32,8 @@ jobs:
         run: php tests/template-engine-smoke.php
       - name: Universal renderer smoke tests
         run: php tests/template-renderer-smoke.php
+      - name: Email type detector smoke tests
+        run: php tests/detector-smoke.php
       - name: Build installable ZIP
         if: matrix.php == '8.1'
         run: |
