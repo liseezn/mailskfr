@@ -26,6 +26,8 @@ jobs:
           test -f includes/class-detector.php
           test -f includes/class-renderer.php
           grep -q "Plugin Name: MailSkin" mailskfr.php
+      - name: Template engine smoke tests
+        run: php tests/template-engine-smoke.php
       - name: Build installable ZIP
         if: matrix.php == '8.1'
         run: |
