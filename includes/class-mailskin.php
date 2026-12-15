@@ -8,6 +8,7 @@ final class Plugin {
     private Detector $detector;
     private Renderer $renderer;
     private ?string $pending_alt_body = null;
+    private ?string $pending_alt_html = null;
 
     private function __construct() {
         $this->detector = new Detector();
@@ -81,14 +82,23 @@ final class Plugin {
      * PHPMailer creates multipart/alternative when HTML mode and AltBody are set.
      */
     public function add_alternative_body($phpmailer): void {
-        if ($this->pending_alt_body !== null && is_object($phpmailer) && property_exists($phpmailer, 'AltBody')) {
+        if (
+            $this->pending_alt_body !== null &&
+            $this->pending_alt_html !== null &&
+            is_object($phpmailer) &&
+            property_exists($phpmailer, 'AltBody') &&
+            property_exists($phpmailer, 'Body') &&
+            hash_equals($this->pending_alt_html, (string) $phpmailer->Body)
+        ) {
             $phpmailer->AltBody = $this->pending_alt_body;
         }
         $this->pending_alt_body = null;
+        $this->pending_alt_html = null;
     }
 
     public function clear_pending_alt_body($mail_data = null): void {
         $this->pending_alt_body = null;
+        $this->pending_alt_html = null;
     }
 
     public function clear_alt_body_if_short_circuited($preempt, $mail_atts = [] ) {
@@ -148,6 +158,7 @@ final class Plugin {
                 // their existing content-type and sender-owned markup.
                 return $args;
             }
+            $this->pending_alt_html = $rendered;
             $this->pending_alt_body = $this->renderer->to_plain_text($rendered);
             $args['message'] = $rendered;
             $headers = array_values(array_filter($headers, static function ($header) {
