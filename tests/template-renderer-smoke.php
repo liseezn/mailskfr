@@ -8,6 +8,7 @@ function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES 
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_url($value) { return htmlspecialchars((string) filter_var($value, FILTER_SANITIZE_URL), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_url_raw($value) { return (string) filter_var($value, FILTER_SANITIZE_URL); }
+function sanitize_text_field($value) { return trim(strip_tags((string) $value)); }
 function sanitize_hex_color($value) { return preg_match('/^#[0-9a-fA-F]{6}$/', (string) $value) ? $value : null; }
 function get_bloginfo($key) { return $key === 'name' ? 'MailSkin Demo' : ''; }
 function wp_date($format) { return '2026'; }
