@@ -104,7 +104,7 @@ final class Renderer {
             $template = is_readable($template_path) ? (string) file_get_contents($template_path) : '';
         }
         if ($template === '' || strpos($template, '{{content}}') === false) {
-            throw new \\RuntimeException('MailSkin template is missing or does not contain {{content}}.');
+            throw new \RuntimeException('MailSkin template is missing or does not contain {{content}}.');
         }
 
         $html = $this->template_engine->render($template, $context);
