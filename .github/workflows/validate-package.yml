@@ -1,0 +1,49 @@
+name: Plugin validation and package
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.1", "8.2", "8.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+      - name: PHP syntax
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Verify plugin entrypoint and required files
+        run: |
+          test -f mailskfr.php
+          test -f includes/class-mailskin.php
+          test -f includes/class-detector.php
+          test -f includes/class-renderer.php
+          test -f includes/class-template-engine.php
+          test -f templates/default.html
+          grep -q "Plugin Name: MailSkin" mailskfr.php
+      - name: Template engine smoke tests
+        run: php tests/template-engine-smoke.php
+      - name: Universal renderer smoke tests
+        run: php tests/template-renderer-smoke.php
+      - name: Email type detector smoke tests
+        run: php tests/detector-smoke.php
+      - name: Build installable ZIP
+        if: matrix.php == '8.1'
+        run: |
+          mkdir -p dist build/mailskfr
+          cp mailskfr.php uninstall.php readme.txt build/mailskfr/
+          cp -R includes templates build/mailskfr/
+          cd build && zip -r ../dist/mailskfr.zip mailskfr
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.1'
+        with:
+          name: mailskfr-plugin
+          path: dist/mailskfr.zip
+          if-no-files-found: error
