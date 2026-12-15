@@ -58,8 +58,8 @@ $filtered_headers = is_array($filtered['headers']) ? $filtered['headers'] : [];
 if (count(array_filter($filtered_headers, static function ($header) {
     return stripos((string) $header, 'X-MailSkin-Type:') === 0;
 })) !== 0 || !in_array('X-Test-Header: retained', $filtered_headers, true)) {
-    fwrite(STDERR, "Internal routing header was not safely removed.\\n");
+    fwrite(STDERR, "Internal routing header was not safely removed.\n");
     exit(1);
 }
 
-echo "Detector and native adapter smoke tests passed.\\n";
+echo "Detector and native adapter smoke tests passed.\n";
