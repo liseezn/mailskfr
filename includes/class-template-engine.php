@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) { exit; }
 
 /**
  * Small, deliberately limited Mustache-like renderer for email templates.
- * Supports scalar tokens, truthy/inverted sections and array sections.
+ * Supports scalar tokens, truthy/inverted sections and nested array sections.
  */
 final class TemplateEngine {
     public function render(string $template, array $context): string {
@@ -21,22 +21,18 @@ final class TemplateEngine {
     }
 
     private function renderArraySections(string $template, array $context): string {
-        $pattern = '/{{#([a-zA-Z0-9_.-]+)}}(.*?){{\\/\\1}}/s';
-        for ($pass = 0; $pass < 10; $pass++) {
-            $updated = preg_replace_callback($pattern, function ($matches) use ($context) {
-                $value = $context[$matches[1]] ?? null;
-                if (!is_array($value) || !$this->is_list($value)) {
-                    return $matches[0];
-                }
+        foreach ($context as $key => $value) {
+            if (!is_string($key) || !is_array($value) || !$this->is_list($value)) { continue; }
+            $tag = preg_quote($key, '/');
+            $pattern = '/{{#' . $tag . '}}(.*?){{\\/' . $tag . '}}/s';
+            $template = preg_replace_callback($pattern, function ($matches) use ($context, $value) {
                 $output = '';
                 foreach ($value as $item) {
                     if (!is_array($item)) { continue; }
-                    $output .= $this->render($matches[2], array_merge($context, $item));
+                    $output .= $this->render($matches[1], array_merge($context, $item));
                 }
                 return $output;
-            }, $template);
-            if (!is_string($updated) || $updated === $template) { break; }
-            $template = $updated;
+            }, $template) ?? $template;
         }
         return $template;
     }
