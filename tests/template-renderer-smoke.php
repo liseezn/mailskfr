@@ -82,7 +82,7 @@ if (strpos($transformed['message'], '<!DOCTYPE html>') === false) {
     fwrite(STDERR, "Mail pipeline did not render the enabled message.\n");
     exit(1);
 }
-$fake_mailer = (object) ['AltBody' => ''];
+$fake_mailer = (object) ['AltBody' => '', 'Body' => $transformed['message']];
 $plugin->add_alternative_body($fake_mailer);
 if (strpos($fake_mailer->AltBody, 'Reset request body') === false) {
     fwrite(STDERR, "PHPMailer plain-text alternative was not generated.\n");
@@ -95,7 +95,7 @@ $plugin->filter_mail([
     'headers' => ['Content-Type: text/plain; charset=UTF-8'],
 ]);
 $plugin->clear_alt_body_if_short_circuited(true, []);
-$preempted_mailer = (object) ['AltBody' => ''];
+$preempted_mailer = (object) ['AltBody' => '', 'Body' => 'different body'];
 $plugin->add_alternative_body($preempted_mailer);
 if ($preempted_mailer->AltBody !== '') {
     fwrite(STDERR, "Preempted wp_mail left a stale alternative body.\n");
