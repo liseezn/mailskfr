@@ -15,6 +15,8 @@
 - Versioned JSON settings export/import with capability, nonce, schema and upload-size checks.
 - Saved-settings browser preview rendered in a sandboxed iframe; it uses sample content and does not send mail.
 - Native email-type markers from WordPress password-reset/new-user hooks and WooCommerce order-email header hook; subject matching remains only a fallback.
+- Test email is rendered directly from saved settings and sent through `wp_mail()` with a one-call skip marker to prevent double wrapping.
+- Internal adapter headers are stripped before transport, including when rendering is disabled or a message is otherwise skipped.
 - Test email routed through `wp_mail()`, with UI feedback that does not claim inbox delivery.
 - Classification, bypass and rendering extension filters.
 - Uninstall cleanup.
