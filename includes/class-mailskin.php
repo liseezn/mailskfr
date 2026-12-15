@@ -168,6 +168,7 @@ final class Plugin {
             'brand_color' => sanitize_hex_color($input['brand_color'] ?? '#2563eb') ?: '#2563eb',
             'footer' => wp_kses_post($input['footer'] ?? ''),
             'template_html' => $this->sanitize_email_template($input['template_html'] ?? ''),
+            'template_overrides' => $this->sanitize_template_overrides($input['template_overrides'] ?? []),
             'preheader' => sanitize_text_field($input['preheader'] ?? ''),
             'footer_social' => !empty($input['footer_social']) ? 1 : 0,
             'social_links' => $this->sanitize_social_links($input['social_links_json'] ?? ''),
@@ -191,6 +192,17 @@ final class Plugin {
                 'woocommerce.*' => !empty($input['woocommerce']) || !empty($types['woocommerce.*']) ? 1 : 0,
             ],
         ];
+    }
+
+
+    private function sanitize_template_overrides($overrides): array {
+        if (!is_array($overrides)) { return []; }
+        $allowed_types = ['core.password_reset', 'core.new_user', 'woocommerce.order'];
+        $clean = [];
+        foreach ($allowed_types as $type) {
+            $clean[$type] = $this->sanitize_email_template($overrides[$type] ?? '');
+        }
+        return $clean;
     }
 
 
@@ -273,6 +285,13 @@ final class Plugin {
                         <p class="description"><?php esc_html_e('JSON array, for example: [{"label":"Website","url":"https://example.com"},{"label":"Instagram","url":"https://instagram.com/example"}]. Maximum 8 links.', 'mailskin'); ?></p>
                     </td></tr>
                     <tr><th scope="row"><?php esc_html_e('Custom HTML template', 'mailskin'); ?></th><td><textarea class="large-text code" rows="12" name="mailskin_settings[template_html]"><?php echo esc_textarea($s['template_html'] ?? ''); ?></textarea><p class="description"><?php esc_html_e('Optional full HTML document override. Leave blank to use the built-in responsive template. Supports {{content}}, {{email_title}}, {{preheader}}, {{site_name}}, {{year}}, {{logo_url}}, {{site_url}}, {{footer_html}}, {{bg_color}} and other theme tokens; {{#name}}...{{/name}}, {{^name}}...{{/name}} and array sections such as {{#social_links}}...{{/social_links}} are supported. Only administrators can edit templates.', 'mailskin'); ?></p></td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Per-type templates', 'mailskin'); ?></th><td>
+                        <p class="description"><?php esc_html_e('Optional overrides for individual email types. Leave a field blank to inherit the global custom template, or the built-in template when the global field is also blank.', 'mailskin'); ?></p>
+                        <?php foreach (['core.password_reset'=>'Password reset','core.new_user'=>'New user','woocommerce.order'=>'WooCommerce order'] as $template_type => $template_label): ?>
+                            <p><strong><?php echo esc_html($template_label); ?></strong><br>
+                            <textarea class="large-text code" rows="6" name="mailskin_settings[template_overrides][<?php echo esc_attr($template_type); ?>]"><?php echo esc_textarea($s['template_overrides'][$template_type] ?? ''); ?></textarea></p>
+                        <?php endforeach; ?>
+                    </td></tr>
                     <tr><th scope="row"><?php esc_html_e('Email types', 'mailskin'); ?></th><td>
                         <label><input type="checkbox" name="mailskin_settings[core_password_reset]" value="1" <?php checked(!empty($types['core.password_reset'])); ?>> <?php esc_html_e('Password reset', 'mailskin'); ?></label><br>
                         <label><input type="checkbox" name="mailskin_settings[core_new_user]" value="1" <?php checked(!empty($types['core.new_user'])); ?>> <?php esc_html_e('New user', 'mailskin'); ?></label><br>
