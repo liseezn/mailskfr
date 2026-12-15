@@ -68,7 +68,7 @@ final class Plugin {
             return $headers;
         }
         $headers = trim((string) $headers);
-        return $headers === '' ? $marker : $headers . "\\r\\n" . $marker;
+        return $headers === '' ? $marker : $headers . "\r\n" . $marker;
     }
 
     public function filter_mail(array $args): array {
