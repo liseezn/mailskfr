@@ -104,6 +104,7 @@ final class Plugin {
     public function clear_alt_body_if_short_circuited($preempt, $mail_atts = [] ) {
         if ($preempt !== null) {
             $this->pending_alt_body = null;
+            $this->pending_alt_html = null;
         }
         return $preempt;
     }
