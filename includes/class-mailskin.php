@@ -19,11 +19,56 @@ final class Plugin {
 
     public function init(): void {
         add_filter('wp_mail', [$this, 'filter_mail'], 5);
+        add_filter('retrieve_password_notification_email', [$this, 'tag_password_reset_email'], 10, 4);
+        add_filter('wp_new_user_notification_email', [$this, 'tag_new_user_email'], 10, 3);
+        add_filter('wp_new_user_notification_email_admin', [$this, 'tag_new_user_email'], 10, 3);
+        add_filter('woocommerce_email_headers', [$this, 'tag_woocommerce_email'], 10, 4);
         add_action('admin_menu', [$this, 'admin_menu']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_post_mailskin_test', [$this, 'send_test']);
         add_action('admin_post_mailskin_export', [$this, 'export_settings']);
         add_action('admin_post_mailskin_import', [$this, 'import_settings']);
+    }
+
+    /**
+     * Attach an internal type marker while WordPress/WooCommerce still knows
+     * which notification is being composed. The marker is consumed by Detector.
+     */
+    public function tag_password_reset_email($email, $key = '', $user_login = '', $user_data = null) {
+        return $this->tag_email_array($email, 'core.password_reset');
+    }
+
+    public function tag_new_user_email($email, $user = null, $blogname = '') {
+        return $this->tag_email_array($email, 'core.new_user');
+    }
+
+    public function tag_woocommerce_email($headers, $email_id = '', $object = null, $email = null) {
+        $order_email_ids = [
+            'new_order', 'cancelled_order', 'failed_order',
+            'customer_on_hold_order', 'customer_processing_order',
+            'customer_completed_order', 'customer_refunded_order',
+            'customer_invoice', 'customer_note',
+        ];
+        if (!in_array((string) $email_id, $order_email_ids, true)) {
+            return $headers;
+        }
+        return $this->append_type_header($headers, 'woocommerce.order');
+    }
+
+    private function tag_email_array($email, string $type) {
+        if (!is_array($email)) { return $email; }
+        $email['headers'] = $this->append_type_header($email['headers'] ?? [], $type);
+        return $email;
+    }
+
+    private function append_type_header($headers, string $type) {
+        $marker = 'X-MailSkin-Type: ' . $type;
+        if (is_array($headers)) {
+            $headers[] = $marker;
+            return $headers;
+        }
+        $headers = trim((string) $headers);
+        return $headers === '' ? $marker : $headers . "\\r\\n" . $marker;
     }
 
     public function filter_mail(array $args): array {
