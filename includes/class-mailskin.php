@@ -166,7 +166,9 @@ final class Plugin {
         $allowed['img'] = ['src' => true, 'alt' => true, 'width' => true, 'height' => true, 'border' => true, 'class' => true, 'style' => true];
         $allowed['div'] = ['class' => true, 'style' => true, 'align' => true];
         $allowed['span'] = ['class' => true, 'style' => true];
-        return wp_kses($template, $allowed, ['http', 'https', 'mailto']);
+        $has_doctype = (bool) preg_match('/^\\s*<!doctype\\s+html\\b/i', $template);
+        $clean = wp_kses($template, $allowed, ['http', 'https', 'mailto']);
+        return ($has_doctype ? "<!DOCTYPE html>\\n" : '') . $clean;
     }
 
     private function sanitize_social_links($json): array {
@@ -210,7 +212,7 @@ final class Plugin {
                     <?php $o = is_array($s['template_options'] ?? null) ? $s['template_options'] : []; ?>
                     <tr><th scope="row"><?php esc_html_e('Template colors', 'mailskin'); ?></th><td>
                         <?php foreach (['bg_color'=>'Page background','container_bg'=>'Content background','border_color'=>'Border','header_bg'=>'Header background','footer_bg'=>'Footer background','text_color'=>'Text','muted_color'=>'Muted text','link_color'=>'Links'] as $key => $label): ?>
-                            <label style="display:inline-block;min-width:190px;margin:0 12px 8px 0;"><?php echo esc_html($label); ?> <input type="color" name="mailskin_settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($o[$key] ?? '#ffffff'); ?>"></label>
+                            <label style="display:inline-block;min-width:190px;margin:0 12px 8px 0;"><?php echo esc_html($label); ?> <input type="color" name="mailskin_settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($o[$key] ?? ['bg_color'=>'#f3f4f6','container_bg'=>'#ffffff','border_color'=>'#e5e7eb','header_bg'=>'#ffffff','footer_bg'=>'#f9fafb','text_color'=>'#1f2937','muted_color'=>'#6b7280','link_color'=>'#2563eb'][$key]); ?>"></label>
                         <?php endforeach; ?>
                     </td></tr>
                     <tr><th scope="row"><?php esc_html_e('Logo layout', 'mailskin'); ?></th><td>
