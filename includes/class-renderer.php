@@ -15,7 +15,9 @@ final class Renderer {
         if ($message === '') { return $message; }
 
         $is_full_document = (bool) preg_match('/<!doctype\\s+html|<html[\\s>]/i', $message);
-        $custom_template = trim((string) ($settings['template_html'] ?? ''));
+        $template_overrides = is_array($settings['template_overrides'] ?? null) ? $settings['template_overrides'] : [];
+        $type_template = trim((string) ($template_overrides[$type] ?? ''));
+        $custom_template = $type_template !== '' ? $type_template : trim((string) ($settings['template_html'] ?? ''));
 
         // If no MailSkin template was explicitly selected, leave complete
         // sender-owned documents untouched to avoid damaging custom layouts.
