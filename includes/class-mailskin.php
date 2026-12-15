@@ -60,7 +60,7 @@ final class Plugin {
 
         try {
             $original = (string) ($args['message'] ?? '');
-            $rendered = $this->renderer->render($original, $type, $settings, $is_unknown);
+            $rendered = $this->renderer->render($original, $type, $settings, $is_unknown, (string) ($args['subject'] ?? ''));
             if ($rendered === $original) {
                 // Full HTML documents and intentionally untouched content keep
                 // their existing content-type and sender-owned markup.
@@ -122,13 +122,65 @@ final class Plugin {
             'logo' => isset($input['logo']) ? esc_url_raw($input['logo']) : '',
             'brand_color' => sanitize_hex_color($input['brand_color'] ?? '#2563eb') ?: '#2563eb',
             'footer' => wp_kses_post($input['footer'] ?? ''),
-            'template_html' => wp_kses_post($input['template_html'] ?? ''),
+            'template_html' => $this->sanitize_email_template($input['template_html'] ?? ''),
+            'preheader' => sanitize_text_field($input['preheader'] ?? ''),
+            'footer_social' => !empty($input['footer_social']) ? 1 : 0,
+            'social_links' => $this->sanitize_social_links($input['social_links_json'] ?? ''),
+            'template_options' => [
+                'bg_color' => sanitize_hex_color($input['bg_color'] ?? '#f3f4f6') ?: '#f3f4f6',
+                'container_bg' => sanitize_hex_color($input['container_bg'] ?? '#ffffff') ?: '#ffffff',
+                'border_color' => sanitize_hex_color($input['border_color'] ?? '#e5e7eb') ?: '#e5e7eb',
+                'header_bg' => sanitize_hex_color($input['header_bg'] ?? '#ffffff') ?: '#ffffff',
+                'footer_bg' => sanitize_hex_color($input['footer_bg'] ?? '#f9fafb') ?: '#f9fafb',
+                'text_color' => sanitize_hex_color($input['text_color'] ?? '#1f2937') ?: '#1f2937',
+                'muted_color' => sanitize_hex_color($input['muted_color'] ?? '#6b7280') ?: '#6b7280',
+                'link_color' => sanitize_hex_color($input['link_color'] ?? '#2563eb') ?: '#2563eb',
+                'font_stack' => sanitize_text_field($input['font_stack'] ?? 'Arial, Helvetica, sans-serif'),
+                'logo_align' => in_array(($input['logo_align'] ?? 'center'), ['left','center','right'], true) ? $input['logo_align'] : 'center',
+                'logo_width' => max(40, min(600, absint($input['logo_width'] ?? 160))),
+                'logo_max_width' => max(40, min(600, absint($input['logo_max_width'] ?? 160))),
+            ],
             'types' => [
                 'core.password_reset' => !empty($input['core_password_reset']) || !empty($types['core.password_reset']) ? 1 : 0,
                 'core.new_user' => !empty($input['core_new_user']) || !empty($types['core.new_user']) ? 1 : 0,
                 'woocommerce.*' => !empty($input['woocommerce']) || !empty($types['woocommerce.*']) ? 1 : 0,
             ],
         ];
+    }
+
+
+    private function sanitize_email_template($template): string {
+        if (!is_string($template) || trim($template) === '') { return ''; }
+        $allowed = wp_kses_allowed_html('post');
+        $allowed['html'] = ['lang' => true];
+        $allowed['head'] = [];
+        $allowed['title'] = [];
+        $allowed['style'] = ['type' => true, 'media' => true];
+        $allowed['body'] = ['style' => true, 'class' => true];
+        $allowed['meta'] = ['charset' => true, 'name' => true, 'content' => true, 'http-equiv' => true];
+        $allowed['table'] = ['role' => true, 'width' => true, 'cellpadding' => true, 'cellspacing' => true, 'border' => true, 'align' => true, 'class' => true, 'style' => true];
+        $allowed['tr'] = ['align' => true, 'valign' => true, 'class' => true, 'style' => true];
+        $allowed['td'] = ['align' => true, 'valign' => true, 'width' => true, 'colspan' => true, 'rowspan' => true, 'class' => true, 'style' => true];
+        $allowed['th'] = $allowed['td'];
+        $allowed['a'] = ['href' => true, 'target' => true, 'rel' => true, 'class' => true, 'style' => true];
+        $allowed['img'] = ['src' => true, 'alt' => true, 'width' => true, 'height' => true, 'border' => true, 'class' => true, 'style' => true];
+        $allowed['div'] = ['class' => true, 'style' => true, 'align' => true];
+        $allowed['span'] = ['class' => true, 'style' => true];
+        return wp_kses($template, $allowed, ['http', 'https', 'mailto']);
+    }
+
+    private function sanitize_social_links($json): array {
+        if (!is_string($json) || trim($json) === '') { return []; }
+        $decoded = json_decode(wp_unslash($json), true);
+        if (!is_array($decoded)) { return []; }
+        $links = [];
+        foreach (array_slice($decoded, 0, 8) as $item) {
+            if (!is_array($item)) { continue; }
+            $url = esc_url_raw($item['url'] ?? '');
+            $label = sanitize_text_field($item['label'] ?? '');
+            if ($url !== '' && $label !== '') { $links[] = ['url' => $url, 'label' => $label]; }
+        }
+        return $links;
     }
 
     public function admin_menu(): void {
@@ -154,8 +206,26 @@ final class Plugin {
                     <tr><th scope="row"><?php esc_html_e('Fallback', 'mailskin'); ?></th><td><label><input type="checkbox" name="mailskin_settings[fallback_enabled]" value="1" <?php checked(!empty($s['fallback_enabled'])); ?>> <?php esc_html_e('Wrap unrecognized emails (test carefully)', 'mailskin'); ?></label></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Logo URL', 'mailskin'); ?></th><td><input class="regular-text" type="url" name="mailskin_settings[logo]" value="<?php echo esc_attr($s['logo'] ?? ''); ?>"></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Brand color', 'mailskin'); ?></th><td><input type="color" name="mailskin_settings[brand_color]" value="<?php echo esc_attr($s['brand_color'] ?? '#2563eb'); ?>"></td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Preheader text', 'mailskin'); ?></th><td><input class="regular-text" type="text" name="mailskin_settings[preheader]" value="<?php echo esc_attr($s['preheader'] ?? ''); ?>"><p class="description"><?php esc_html_e('Optional inbox preview text. Leave blank to derive it from the message.', 'mailskin'); ?></p></td></tr>
+                    <?php $o = is_array($s['template_options'] ?? null) ? $s['template_options'] : []; ?>
+                    <tr><th scope="row"><?php esc_html_e('Template colors', 'mailskin'); ?></th><td>
+                        <?php foreach (['bg_color'=>'Page background','container_bg'=>'Content background','border_color'=>'Border','header_bg'=>'Header background','footer_bg'=>'Footer background','text_color'=>'Text','muted_color'=>'Muted text','link_color'=>'Links'] as $key => $label): ?>
+                            <label style="display:inline-block;min-width:190px;margin:0 12px 8px 0;"><?php echo esc_html($label); ?> <input type="color" name="mailskin_settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($o[$key] ?? '#ffffff'); ?>"></label>
+                        <?php endforeach; ?>
+                    </td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Logo layout', 'mailskin'); ?></th><td>
+                        <select name="mailskin_settings[logo_align]"><option value="left" <?php selected($o['logo_align'] ?? 'center','left'); ?>>Left</option><option value="center" <?php selected($o['logo_align'] ?? 'center','center'); ?>>Center</option><option value="right" <?php selected($o['logo_align'] ?? 'center','right'); ?>>Right</option></select>
+                        <label><?php esc_html_e('Width', 'mailskin'); ?> <input type="number" min="40" max="600" name="mailskin_settings[logo_width]" value="<?php echo esc_attr($o['logo_width'] ?? 160); ?>" style="width:80px;"></label>
+                        <label><?php esc_html_e('Max width', 'mailskin'); ?> <input type="number" min="40" max="600" name="mailskin_settings[logo_max_width]" value="<?php echo esc_attr($o['logo_max_width'] ?? 160); ?>" style="width:80px;"></label>
+                    </td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Font stack', 'mailskin'); ?></th><td><input class="regular-text" name="mailskin_settings[font_stack]" value="<?php echo esc_attr($o['font_stack'] ?? 'Arial, Helvetica, sans-serif'); ?>"></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Footer HTML', 'mailskin'); ?></th><td><textarea class="large-text" rows="4" name="mailskin_settings[footer]"><?php echo esc_textarea($s['footer'] ?? ''); ?></textarea></td></tr>
-                    <tr><th scope="row"><?php esc_html_e('Custom HTML template', 'mailskin'); ?></th><td><textarea class="large-text code" rows="12" name="mailskin_settings[template_html]"><?php echo esc_textarea($s['template_html'] ?? ''); ?></textarea><p class="description"><?php esc_html_e('Optional email body template. Must contain {{content}}. Tokens: {{site_name}}, {{year}}, {{logo}}, {{brand_color}}. HTML is sanitized before use.', 'mailskin'); ?></p></td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Social links', 'mailskin'); ?></th><td>
+                        <label><input type="checkbox" name="mailskin_settings[footer_social]" value="1" <?php checked(!empty($s['footer_social'])); ?>> <?php esc_html_e('Show social links in footer', 'mailskin'); ?></label>
+                        <textarea class="large-text code" rows="5" name="mailskin_settings[social_links_json]"><?php echo esc_textarea(wp_json_encode($s['social_links'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)); ?></textarea>
+                        <p class="description"><?php esc_html_e('JSON array, for example: [{"label":"Website","url":"https://example.com"},{"label":"Instagram","url":"https://instagram.com/example"}]. Maximum 8 links.', 'mailskin'); ?></p>
+                    </td></tr>
+                    <tr><th scope="row"><?php esc_html_e('Custom HTML template', 'mailskin'); ?></th><td><textarea class="large-text code" rows="12" name="mailskin_settings[template_html]"><?php echo esc_textarea($s['template_html'] ?? ''); ?></textarea><p class="description"><?php esc_html_e('Optional full HTML document override. Leave blank to use the built-in responsive template. Supports {{content}}, {{email_title}}, {{preheader}}, {{site_name}}, {{year}}, {{logo_url}}, {{site_url}}, {{footer_html}}, {{bg_color}} and other theme tokens; {{#name}}...{{/name}}, {{^name}}...{{/name}} and array sections such as {{#social_links}}...{{/social_links}} are supported. Only administrators can edit templates.', 'mailskin'); ?></p></td></tr>
                     <tr><th scope="row"><?php esc_html_e('Email types', 'mailskin'); ?></th><td>
                         <label><input type="checkbox" name="mailskin_settings[core_password_reset]" value="1" <?php checked(!empty($types['core.password_reset'])); ?>> <?php esc_html_e('Password reset', 'mailskin'); ?></label><br>
                         <label><input type="checkbox" name="mailskin_settings[core_new_user]" value="1" <?php checked(!empty($types['core.new_user'])); ?>> <?php esc_html_e('New user', 'mailskin'); ?></label><br>
