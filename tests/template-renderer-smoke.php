@@ -22,6 +22,7 @@ function wp_trim_words($text, $num_words = 55, $more = null) {
     return count($words) > $num_words ? implode(' ', array_slice($words, 0, $num_words)) . ($more ?? '') : implode(' ', $words);
 }
 
+require MAILSKIN_DIR . 'includes/class-detector.php';
 require MAILSKIN_DIR . 'includes/class-template-engine.php';
 require MAILSKIN_DIR . 'includes/class-renderer.php';
 require MAILSKIN_DIR . 'includes/class-mailskin.php';
