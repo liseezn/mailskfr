@@ -392,7 +392,7 @@ final class Plugin {
                 false,
                 '[MailSkin] Test email'
             );
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             wp_die(esc_html__('MailSkin could not render the test email. Check your custom template and required {{content}} token.', 'mailskin'));
         }
         // The extra marker is consumed by MailSkin's wp_mail filter and ignored
