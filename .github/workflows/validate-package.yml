@@ -1,0 +1,39 @@
+name: Plugin validation and package
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.1", "8.2", "8.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+      - name: PHP syntax
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Verify plugin entrypoint and required files
+        run: |
+          test -f mailskfr.php
+          test -f includes/class-mailskin.php
+          test -f includes/class-detector.php
+          test -f includes/class-renderer.php
+          grep -q "Plugin Name: MailSkin" mailskfr.php
+      - name: Build installable ZIP
+        if: matrix.php == '8.1'
+        run: |
+          mkdir -p dist
+          zip -r dist/mailskfr.zip mailskfr.php includes uninstall.php readme.txt -x '*/.*'
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.1'
+        with:
+          name: mailskfr-plugin
+          path: dist/mailskfr.zip
+          if-no-files-found: error
