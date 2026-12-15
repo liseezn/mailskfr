@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <title>{{email_title}}</title>
+  <style>
+    @media screen and (max-width: 600px) {
+      .container { width: 100% !important; }
+      .px { padding-left: 16px !important; padding-right: 16px !important; }
+      .logo { max-width: 160px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:{{bg_color}};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:{{bg_color}};">{{preheader}}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:{{bg_color}};margin:0;padding:0;">
+    <tr><td align="center" style="padding:24px 12px;">
+      <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:{{container_bg}};border-radius:8px;border:1px solid {{border_color}};overflow:hidden;">
+        <tr><td class="px" align="{{logo_align}}" style="padding:24px 32px 16px;background-color:{{header_bg}};border-bottom:1px solid {{border_color}};">
+          {{#logo_url}}<a href="{{site_url}}" target="_blank" style="text-decoration:none;border:0;"><img src="{{logo_url}}" alt="{{site_name}}" class="logo" width="{{logo_width}}" style="display:block;border:0;outline:none;text-decoration:none;height:auto;max-width:{{logo_max_width}};font-family:{{font_stack}};font-size:16px;color:{{text_color}};"></a>{{/logo_url}}
+          {{^logo_url}}<span style="font-family:{{font_stack}};font-size:18px;font-weight:700;color:{{text_color}};">{{site_name}}</span>{{/logo_url}}
+        </td></tr>
+        <tr><td class="px" style="padding:32px;background-color:{{container_bg}};font-family:{{font_stack}};font-size:16px;line-height:1.65;color:{{text_color}};word-break:break-word;">{{content}}</td></tr>
+        <tr><td class="px" align="center" style="padding:24px 32px;background-color:{{footer_bg}};border-top:1px solid {{border_color}};font-family:{{font_stack}};font-size:13px;line-height:1.7;color:{{muted_color}};">
+          {{footer_html}}
+          {{#footer_social}}<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:12px auto 0;"><tr>{{#social_links}}<td style="padding:0 6px;"><a href="{{url}}" target="_blank" style="text-decoration:none;color:{{link_color}};font-size:13px;">{{label}}</a></td>{{/social_links}}</tr></table>{{/footer_social}}
+          <div style="margin-top:12px;font-size:12px;color:{{muted_color}};">&copy; {{year}} {{site_name}}. All rights reserved.</div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
