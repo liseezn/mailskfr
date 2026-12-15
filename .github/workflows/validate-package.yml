@@ -29,8 +29,10 @@ jobs:
       - name: Build installable ZIP
         if: matrix.php == '8.1'
         run: |
-          mkdir -p dist
-          zip -r dist/mailskfr.zip mailskfr.php includes uninstall.php readme.txt -x '*/.*'
+          mkdir -p dist build/mailskfr
+          cp mailskfr.php uninstall.php readme.txt build/mailskfr/
+          cp -R includes build/mailskfr/
+          cd build && zip -r ../dist/mailskfr.zip mailskfr
       - uses: actions/upload-artifact@v4
         if: matrix.php == '8.1'
         with:
