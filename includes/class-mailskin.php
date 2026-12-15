@@ -73,6 +73,18 @@ final class Plugin {
 
     public function filter_mail(array $args): array {
         $settings = get_option('mailskin_settings', []);
+        $headers = $this->normalize_headers($args['headers'] ?? []);
+        $type = $this->detector->detect($args);
+
+        // Adapter markers are internal routing metadata, never an outbound mail header.
+        $clean_headers = array_values(array_filter($headers, static function ($header) {
+            return stripos(trim((string) $header), 'x-mailskin-type:') !== 0;
+        }));
+        if ($clean_headers !== $headers) {
+            $headers = $clean_headers;
+            $args['headers'] = $headers;
+        }
+
         if (!is_array($settings) || empty($settings['enabled']) || !empty($args['mailskin_skip'])) {
             return $args;
         }
@@ -80,7 +92,6 @@ final class Plugin {
             return $args;
         }
 
-        $headers = $this->normalize_headers($args['headers'] ?? []);
         $content_type = $this->content_type($headers);
 
         // Do not rewrite multipart messages: attachments, alternative bodies,
@@ -92,7 +103,6 @@ final class Plugin {
             return $args;
         }
 
-        $type = $this->detector->detect($args);
         $types = isset($settings['types']) && is_array($settings['types']) ? $settings['types'] : [];
         $is_unknown = $type === 'unknown';
         $is_enabled = !empty($types[$type]);
