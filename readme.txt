@@ -2,7 +2,6 @@
 Contributors: liseezn
 Tags: email, email-template, woocommerce, branding
 Requires at least: 6.2
-Tested up to: 6.8
 Requires PHP: 8.1
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -21,14 +20,14 @@ MailSkin applies a consistent HTML wrapper to selected WordPress emails. It does
 
 == Important limitations ==
 - Email type detection is heuristic unless a dedicated adapter is available.
-- This initial P0 build does not promise full multipart/alternative generation.
+- Multipart messages are deliberately left untouched; this build does not generate a new multipart/alternative body.
 - Existing complex email HTML may not render identically in every email client.
 - wp_mail() success does not prove recipient delivery.
 - Always test with a staging site before enabling fallback for all unknown mail.
 
 == Changelog ==
 = 0.1.0 =
-* Initial P0 development baseline.
+* P0 development build. Validate on staging before production use.
 
 
 Development note: P0 is in progress on `feat/p0-core`; see `docs/P0-STATUS.md` for verified scope and outstanding work.
