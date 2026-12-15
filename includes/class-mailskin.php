@@ -247,7 +247,7 @@ final class Plugin {
                     false,
                     '[MailSkin] Your order is confirmed'
                 );
-            } catch (\\Throwable $preview_error) {
+            } catch (\Throwable $preview_error) {
                 $preview_html = '';
                 echo '<div class="notice notice-error inline"><p>' . esc_html__('The preview could not be rendered. Check the custom template and its required {{content}} token.', 'mailskin') . '</p></div>';
             }
