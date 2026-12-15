@@ -26,7 +26,7 @@ foreach ($cases as [$mail, $expected]) {
     }
 }
 
-$plugin = \\MailSkin\\Plugin::instance();
+$plugin = \MailSkin\Plugin::instance();
 $core_reset = $plugin->tag_password_reset_email(['subject' => 'Localized subject', 'headers' => []]);
 $new_user = $plugin->tag_new_user_email(['subject' => 'Localized welcome', 'headers' => 'From: site@example.com']);
 $woo = $plugin->tag_woocommerce_email('From: shop@example.com', 'customer_processing_order');
@@ -39,13 +39,13 @@ $adapter_cases = [
 ];
 foreach ($adapter_cases as [$email, $expected]) {
     if ($detector->detect($email) !== $expected) {
-        fwrite(STDERR, "Native adapter smoke test failed for {$expected}.\\n");
+        fwrite(STDERR, "Native adapter smoke test failed for {$expected}.\n");
         exit(1);
     }
 }
 if (strpos((string) $woo_non_order, 'X-MailSkin-Type') !== false) {
-    fwrite(STDERR, "WooCommerce non-order email was incorrectly tagged.\\n");
+    fwrite(STDERR, "WooCommerce non-order email was incorrectly tagged.\n");
     exit(1);
 }
 
-echo "Detector and native adapter smoke tests passed.\\n";
+echo "Detector and native adapter smoke tests passed.\n";
