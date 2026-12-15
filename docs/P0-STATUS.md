@@ -9,6 +9,7 @@
 - Optional administrator-authored full HTML template override; blank uses the bundled default.
 - Per-email-type template overrides for password reset, new-user and WooCommerce order mail, with blank fields inheriting the global template.
 - Single-part text and HTML message rendering through the existing `wp_mail()` pipeline.
+- PHPMailer receives a generated plain-text `AltBody` for MailSkin-rendered HTML, creating a multipart/alternative message; the alternative is bound to the exact rendered HTML body and cleared on success, failure or preempted sends.
 - Plain text is escaped; HTML message fragments are sanitized before insertion.
 - Full sender-owned HTML documents remain untouched when no MailSkin template override is selected; when an override is selected, the body is extracted and rendered inside that template.
 - Multipart, calendar and non-text messages are deliberately left untouched to protect attachments, CID images and custom MIME boundaries.
@@ -24,7 +25,7 @@
 ## Still required before calling P0 complete
 - Visual drag-and-drop/block editor; the current editor remains source-based, although a sandboxed browser preview is now available.
 - Live WordPress/WooCommerce integration tests to verify adapter hook signatures and the actual outgoing header path; adapters are implemented but not yet proven against installed plugin versions.
-- True `multipart/alternative` HTML + text generation with PHPMailer lifecycle tests.
+- Real PHPMailer/WordPress integration tests for MIME boundary generation and transport compatibility; current lifecycle tests use a fake PHPMailer-compatible object.
 - Independent templates for additional email types beyond the initial Core and WooCommerce order set.
 - No email-content capture or retention subsystem is implemented; message bodies are not persisted. If capture/storage is added later, explicit opt-in and retention/deletion controls must be defined first.
 - Automated WordPress + WooCommerce integration tests and actual install/activation/deactivation tests.
