@@ -23,14 +23,10 @@ final class Renderer {
             return (string) apply_filters('mailskin_full_document', $message, $type, $settings);
         }
 
-        $extra_head = '';
         $document_title = '';
         if ($is_full_document) {
             if (preg_match('/<title[^>]*>(.*?)<\\/title>/is', $message, $title_match)) {
                 $document_title = trim(wp_strip_all_tags($title_match[1]));
-            }
-            if (preg_match_all('/<style\\b[^>]*>.*?<\\/style>/is', $message, $style_matches)) {
-                $extra_head = implode("\n", $style_matches[0]);
             }
             if (preg_match('/<body\\b[^>]*>(.*?)<\\/body>/is', $message, $body_match)) {
                 $message = $body_match[1];
@@ -99,7 +95,6 @@ final class Renderer {
             'footer_html' => wp_kses_post($settings['footer'] ?? ''),
             'footer_social' => !empty($settings['footer_social']) && !empty($social_links),
             'social_links' => $social_links,
-            'extra_head' => $extra_head,
         ];
         $context = apply_filters('mailskin_template_context', $context, $message, $type, $settings, $fallback);
 
