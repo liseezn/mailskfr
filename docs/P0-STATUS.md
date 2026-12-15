@@ -12,6 +12,8 @@
 - Full sender-owned HTML documents remain untouched when no MailSkin template override is selected; when an override is selected, the body is extracted and rendered inside that template.
 - Multipart, calendar and non-text messages are deliberately left untouched to protect attachments, CID images and custom MIME boundaries.
 - Versioned JSON settings export/import with capability, nonce, schema and upload-size checks.
+- Saved-settings browser preview rendered in a sandboxed iframe; it uses sample content and does not send mail.
+- Native email-type markers from WordPress password-reset/new-user hooks and WooCommerce order-email header hook; subject matching remains only a fallback.
 - Test email routed through `wp_mail()`, with UI feedback that does not claim inbox delivery.
 - Classification, bypass and rendering extension filters.
 - Uninstall cleanup.
@@ -19,7 +21,7 @@
 
 ## Still required before calling P0 complete
 - Visual drag-and-drop/block editor and browser preview; current override editor is a source textarea.
-- Reliable built-in Core and WooCommerce adapters using originating-plugin context; current fallback classification is deliberately best-effort.
+- Live WordPress/WooCommerce integration tests to verify adapter hook signatures and the actual outgoing header path; adapters are implemented but not yet proven against installed plugin versions.
 - True `multipart/alternative` HTML + text generation with PHPMailer lifecycle tests.
 - Per-email-type template inheritance and independent template management.
 - Capture rules, preview/test workflows for each type, and privacy/retention controls.
