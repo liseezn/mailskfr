@@ -236,6 +236,27 @@ final class Plugin {
                 </tbody></table>
                 <?php submit_button(); ?>
             </form>
+            <hr><h2><?php esc_html_e('Template preview', 'mailskin'); ?></h2>
+            <p class="description"><?php esc_html_e('Preview uses the currently saved settings and sample content. Save changes above before refreshing this preview. The preview does not send an email.', 'mailskin'); ?></p>
+            <?php
+            try {
+                $preview_html = $this->renderer->render(
+                    '<h1>Thanks for your order</h1><p>Hello Alex,</p><p>Your order <strong>#MS-1042</strong> has been received. We are preparing it now.</p><table role="presentation" width="100%" cellpadding="8" cellspacing="0"><tr><td>Everyday Backpack</td><td align="right">$49.00</td></tr><tr><td><strong>Total</strong></td><td align="right"><strong>$49.00</strong></td></tr></table><p><a href="https://example.com/orders/MS-1042">View your order</a></p>',
+                    'preview.sample',
+                    $s,
+                    false,
+                    '[MailSkin] Your order is confirmed'
+                );
+            } catch (\\Throwable $preview_error) {
+                $preview_html = '';
+                echo '<div class="notice notice-error inline"><p>' . esc_html__('The preview could not be rendered. Check the custom template and its required {{content}} token.', 'mailskin') . '</p></div>';
+            }
+            ?>
+            <?php if ($preview_html !== ''): ?>
+                <div style="max-width:760px;border:1px solid #c3c4c7;background:#fff;padding:8px;">
+                    <iframe title="<?php esc_attr_e('MailSkin email template preview', 'mailskin'); ?>" sandbox="" referrerpolicy="no-referrer" style="display:block;width:100%;height:720px;border:0;background:#f3f4f6;" srcdoc="<?php echo esc_attr($preview_html); ?>"></iframe>
+                </div>
+            <?php endif; ?>
             <hr><h2><?php esc_html_e('Send a test email', 'mailskin'); ?></h2>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="mailskin_export">
