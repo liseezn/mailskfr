@@ -22,7 +22,7 @@ function wp_trim_words($text, $num_words = 55, $more = null) {
 require MAILSKIN_DIR . 'includes/class-template-engine.php';
 require MAILSKIN_DIR . 'includes/class-renderer.php';
 
-$renderer = new MailSkin\\Renderer();
+$renderer = new \MailSkin\Renderer();
 $html = $renderer->render('<p>Hello <strong>there</strong>.</p>', 'test', [
     'logo' => 'https://example.com/logo.png',
     'footer' => '<p>Support team</p>',
