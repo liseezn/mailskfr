@@ -25,6 +25,8 @@ jobs:
           test -f includes/class-mailskin.php
           test -f includes/class-detector.php
           test -f includes/class-renderer.php
+          test -f includes/class-template-engine.php
+          test -f templates/default.html
           grep -q "Plugin Name: MailSkin" mailskfr.php
       - name: Template engine smoke tests
         run: php tests/template-engine-smoke.php
@@ -33,7 +35,7 @@ jobs:
         run: |
           mkdir -p dist build/mailskfr
           cp mailskfr.php uninstall.php readme.txt build/mailskfr/
-          cp -R includes build/mailskfr/
+          cp -R includes templates build/mailskfr/
           cd build && zip -r ../dist/mailskfr.zip mailskfr
       - uses: actions/upload-artifact@v4
         if: matrix.php == '8.1'
