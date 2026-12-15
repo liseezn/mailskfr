@@ -7,6 +7,7 @@
 - Template variables include title, preheader, site identity, logo, colors, content, footer HTML, year and social links.
 - Admin settings for page/container/header/footer colors, typography, logo alignment and dimensions, preheader, footer HTML and social links.
 - Optional administrator-authored full HTML template override; blank uses the bundled default.
+- Per-email-type template overrides for password reset, new-user and WooCommerce order mail, with blank fields inheriting the global template.
 - Single-part text and HTML message rendering through the existing `wp_mail()` pipeline.
 - Plain text is escaped; HTML message fragments are sanitized before insertion.
 - Full sender-owned HTML documents remain untouched when no MailSkin template override is selected; when an override is selected, the body is extracted and rendered inside that template.
@@ -20,10 +21,10 @@
 - GitHub Actions PHP 8.1/8.2/8.3 syntax checks, template-engine and renderer smoke tests, plus installable ZIP artifact generation.
 
 ## Still required before calling P0 complete
-- Visual drag-and-drop/block editor and browser preview; current override editor is a source textarea.
+- Visual drag-and-drop/block editor; the current editor remains source-based, although a sandboxed browser preview is now available.
 - Live WordPress/WooCommerce integration tests to verify adapter hook signatures and the actual outgoing header path; adapters are implemented but not yet proven against installed plugin versions.
 - True `multipart/alternative` HTML + text generation with PHPMailer lifecycle tests.
-- Per-email-type template inheritance and independent template management.
+- Independent templates for additional email types beyond the initial Core and WooCommerce order set.
 - Capture rules, preview/test workflows for each type, and privacy/retention controls.
 - Automated WordPress + WooCommerce integration tests and actual install/activation/deactivation tests.
 - Gmail, Outlook and mobile email-client rendering verification.
